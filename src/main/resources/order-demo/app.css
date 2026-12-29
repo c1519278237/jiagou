@@ -1,0 +1,78 @@
+* {box-sizing:border-box}
+:root {--ink:#152943;--muted:#526882;--line:#dce4ed;--blue:#2156cd;--pale:#edf4ff;--green:#086e57}
+body {margin:0;background:#f3f6fa;color:var(--ink);font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+.frame {width:min(1120px,93%);margin:auto}
+header {background:#112944;color:white}
+header .frame,.bar,.intro,form,.brand,#actions,.row,.meta {display:flex;align-items:center;gap:12px}
+header .frame,.bar,.intro,.row,form,.meta {justify-content:space-between}
+header .frame {height:64px}
+.brand {font-size:19px;font-weight:650;letter-spacing:.06em}
+svg {width:33px;color:#8bbcff}
+.env {font-size:13px;color:#d6e9ff}
+.env:before {content:"";display:inline-block;width:8px;height:8px;background:#70e2b4;border-radius:50%;margin-right:8px}
+h1,h2,p {margin:0}
+h1 {font-size:29px}
+h2 {font-size:17px}
+p,small,label {font-size:14px;color:var(--muted)}
+.intro {margin:25px 0 18px}
+strong {font-size:17px;display:block}
+button,input {border:1px solid var(--line);color:var(--ink);background:white;font:inherit;font-weight:550;border-radius:8px;padding:9px 16px}
+button {cursor:pointer}
+button:hover:not(:disabled) {background:var(--pale);color:var(--blue);border-color:#a6bfec}
+button:disabled {opacity:.55;cursor:default}
+.primary,button.primary:hover:not(:disabled),#shops [aria-pressed=true] {background:var(--blue);color:white;border-color:var(--blue)}
+button.primary:hover:not(:disabled) {background:#163ea7}
+#shops {display:flex;background:white;border:1px solid var(--line);padding:4px;border-radius:11px}
+#shops button {padding:7px 24px;border:none}
+form,section {border-radius:14px;border:1px solid var(--line);background:white;min-width:0}
+form {padding:18px 24px}
+input {display:block;width:92px;padding:3px 8px}
+#amount {color:var(--blue)}
+.split {display:grid;grid-template-columns: 37% 1fr;gap:18px;margin:18px 0}
+.split section {min-height:246px}
+.bar {padding:15px 21px;border-bottom:1px solid var(--line)}
+.bar button {color:var(--blue);font-size:14px;padding:4px 13px}
+#count {font:13px monospace;display:inline-block;background:var(--pale);padding:3px 8px;color:var(--blue);border-radius:5px}
+#orders {overflow:auto;max-height:257px;padding:6px}
+.row {width:100%;border:1px solid transparent;padding:12px 14px;text-align:left;flex-wrap:wrap}
+.row[aria-pressed=true] {background:var(--pale);border-color:#b5cffc}
+.row small {font-size:13px}
+.tag,.status {font-size:13px;font-weight:600;color:var(--green);background:#dff6ef;border-radius:6px;padding:3px 9px}
+.pending {background:#fff2d5;color:#895200}
+.paid {background:#dbe9ff;color:#17439a}
+.canceled,.fail {background:#ffebea;color:#a3362b}
+#detail {padding:18px 21px 0}
+.meta {flex-wrap:wrap}
+.item {margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;display:flex;flex-wrap:wrap;gap:10px 20px}
+.item small {margin-left:auto}
+#actions {padding:16px 21px;flex-wrap:wrap}
+.race {background:#f5f3ff;color:#5b3bb4;border-color:#dcd4fb}
+.empty {text-align:center;margin:52px 10px;color:var(--muted)}
+#log {margin-bottom:40px;overflow:hidden}
+#notice {padding:12px 21px;background:#ebf8f3;color:#09654d}
+#notice.error {background:#fff3e4;color:#864100}
+#events {max-height:310px;overflow:auto}
+summary {cursor:pointer;display:grid;grid-template-columns:80px minmax(120px,1fr) 1.65fr 54px 15px;gap:14px;padding:11px 21px;align-items:center;border-top:1px solid var(--line)}
+summary:after {content:"＋";color:var(--muted)}
+details[open] summary:after {content:"−"}
+summary code,pre {font:13px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+summary code {color:var(--muted)}
+pre {white-space:pre-wrap;background:#f5f7fb;margin:0;padding:14px 21px}
+.status {text-align:center}
+@media(max-width:760px){
+ .split {grid-template-columns:1fr;gap:12px;margin:12px 0}
+ .split section {min-height:auto}
+ form {display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px}
+ form button {grid-column:span 2}
+ .intro {align-items:flex-start;flex-direction:column;margin:14px 0}
+ h1 {font-size:23px}
+ .brand {font-size:16px;gap:6px}
+ .env,.bar small {font-size:12px}
+ .bar {padding:12px 14px}
+ #log .bar {flex-wrap:wrap;gap:4px}
+ #actions button {flex:auto;font-size:14px}
+ summary {grid-template-columns:1fr auto 12px;gap:6px;padding:10px 15px}
+ summary small {display:none}
+ summary code {grid-row:2;grid-column:1/-1}
+ .row small {font-size:12px}
+}

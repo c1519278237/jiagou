@@ -51,6 +51,21 @@ class OrderLifecycleTest {
         return response.body();
     }
 
+    @Test
+    void demoAssetsAndCatalogAreAvailableWithoutAccounts() throws Exception {
+        assertTrue(call("/demo/", null, 200).contains("/demo/app.js"));
+        assertTrue(call("/demo/app.js", null, 200).contains("/order/create"));
+        assertTrue(call("/demo/app.css", null, 200).contains("body"));
+        var response = send("/demo/catalog", null);
+        assertEquals("no-store", response.headers().firstValue("Cache-Control").orElse(""));
+        var catalog = mapper.readTree(response.body());
+        assertEquals(1, catalog.path("customerId").asInt());
+        assertEquals(2, catalog.path("products").size());
+        assertEquals("东店", catalog.at("/products/0/shopName").asText());
+        assertEquals("12.50", catalog.at("/products/1/price").asText());
+        assertFalse(response.body().contains("password"));
+    }
+
     private String withItems(String items) {
         return BASIC.substring(0, BASIC.length()-1) + ",\"items\":" + items + "}";
     }

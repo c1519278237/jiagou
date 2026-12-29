@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>门店订单 · 本机演示</title>
+  <link rel="stylesheet" href="/demo/app.css"><script defer src="/demo/app.js"></script>
+</head>
+<body>
+<header><div class="frame">
+  <div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 27V5l5 2 5-2 5 2 5-2v22l-5-2-5 2-5-2zM11 13h10M11 18h7"/></svg>门店订单</div>
+  <span class="env">H2 内存库 · 本机演示</span>
+</div></header>
+<main class="frame">
+  <div class="intro"><div><h1>订单工作台</h1><p>演示顾客 #1 · 支付与退款仅更新本地记录，服务重启后清空。</p></div>
+    <div id="shops" role="group" aria-label="切换门店"></div>
+  </div>
+  <form id="create">
+    <div><small>门店商品</small><strong id="product">正在读取商品</strong></div>
+    <div><small>当前标价</small><strong id="price">—</strong></div>
+    <label>数量<input id="quantity" type="number" min="1" max="999" value="2" step="1" required></label>
+    <div><small>按标价估算</small><strong id="amount">—</strong></div>
+    <button class="primary" type="submit" disabled>＋ 创建订单</button>
+  </form>
+  <div class="split">
+    <section><div class="bar"><h2>门店订单 <span id="count"></span></h2><button id="refresh">刷新</button></div>
+      <div id="orders"></div>
+    </section>
+    <section><div class="bar"><h2 id="current">订单明细</h2><button id="details" disabled>查明细</button></div>
+      <div id="detail"></div><div id="actions"></div>
+    </section>
+  </div>
+  <section id="log">
+    <div class="bar"><h2>操作记录</h2><small>本页最近 30 次请求 · 展开查看收发内容</small></div>
+    <div id="notice" role="status" aria-live="polite">正在连接本机服务…</div>
+    <div id="events"></div>
+  </section>
+</main>
+</body></html>
