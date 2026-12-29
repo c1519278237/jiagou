@@ -1,102 +1,90 @@
 package com.example.cxy.achitectureclass.service;
 
-import com.example.cxy.achitectureclass.common.service.LogicService;
-import com.example.cxy.achitectureclass.dao.CustomerDao;
-import com.example.cxy.achitectureclass.dao.LineItemDao;
-import com.example.cxy.achitectureclass.dao.OrderDao;
-import com.example.cxy.achitectureclass.dao.ShopDao;
-import com.example.cxy.achitectureclass.entity.Customer;
-import com.example.cxy.achitectureclass.entity.Order;
-import com.example.cxy.achitectureclass.entity.Shop;
 import com.example.cxy.achitectureclass.dao.*;
+import com.example.cxy.achitectureclass.dto.CreateOrderDto;
+import com.example.cxy.achitectureclass.dto.OrderInfo;
 import com.example.cxy.achitectureclass.entity.*;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.*;
+import java.util.stream.Collectors;
+import static com.example.cxy.achitectureclass.service.OrderProblem.*;
+import static org.springframework.http.HttpStatus.*;
 
 @Service
-public class OrderService extends LogicService<OrderDao, Order, Long> {
+@RequiredArgsConstructor
+@Transactional
+public class OrderService {
+    private static final int UNPAID = 0, CONFIRMED = 1, CANCELLED = 2, PAID = 3;
+    private final ShopDao shops;
+    private final CustomerDao customers;
+    private final ShopitemDao listings;
+    private final OrderDao orders;
+    private final LineItemService lines;
 
-    @Autowired
-    private ShopDao shopDao;
-
-    @Autowired
-    private LineItemDao lineItemDao;
-
-    @Autowired
-    private CustomerDao customerDao;
-
-    public OrderService(@Autowired OrderDao lr) {
-        super(lr);
-    }
-
-
-    //创建订单
-    public Order createOrder(Long customerId, Long shopId) {
-        // 根据顾客ID获取顾客信息
-        Customer customer = customerDao.getReferenceById(customerId);
-        Shop shop = shopDao.getReferenceById(shopId);
-        OrderDao orderDao = getDAO();
+    public Order createOrder(CreateOrderDto request) {
+        long customerId = positive(request.getCustomerId());
+        long shopId = positive(request.getShopId());
         Order order = new Order();
-        order.setCustomer(customer);
-        order.setShop(shop);
-        return orderDao.save(order);
-    }
-
-
-    public boolean deleteOrder(Long orderId) {
-        OrderDao orderDao = getDAO();
-        // 通过订单ID获取订单
-        Order order = orderDao.getReferenceById(orderId);
-
-        // 检查订单是否存在且未支付
-        if (order.getState() == 0) {
-            // 删除订单
-            orderDao.deleteById(orderId);
-
-            // 如果订单成功删除，将isDeleted标记设置为1
-            order.setIsDeleted(1);
-            order.setDeletedTime(new Date());
-            orderDao.save(order);
-            return true;
-        } else {
-            // 订单不存在或已支付，删除失败
-            return false;
+        order.setCustomer(active(customers.findById(customerId), "顾客"));
+        order.setShop(active(shops.findById(shopId), "门店"));
+        order.setState(UNPAID);
+        if (request.getItems() != null) {
+            if (request.getItems().isEmpty()) throw new OrderProblem(BAD_REQUEST, "商品列表不能为空");
+            Set<Long> seen = new HashSet<>();
+            for (CreateOrderDto.Entry entry : request.getItems()) {
+                if (entry == null || entry.getQuantity() == null || entry.getQuantity() < 1) {
+                    throw new OrderProblem(BAD_REQUEST, "商品数量必须是正整数");
+                }
+                long id = positive(entry.getShopItemId());
+                if (!seen.add(id)) throw new OrderProblem(BAD_REQUEST, "门店商品编号重复");
+                ShopItem listing = active(listings.findById(id), "门店商品");
+                if (listing.getShop() == null || !order.getShop().getId().equals(listing.getShop().getId())) {
+                    throw new OrderProblem(NOT_FOUND, "本店没有该商品");
+                }
+                if (listing.getUpload() != 1 || listing.getItem() == null
+                        || !Integer.valueOf(0).equals(listing.getItem().getIsDeleted())) {
+                    throw new OrderProblem(CONFLICT, "商品未上架或不可用");
+                }
+                OrderDetail detail = new OrderDetail();
+                detail.setOrder(order);
+                detail.setItem(listing.getItem());
+                detail.setNum(entry.getQuantity());
+                order.getOrderDetails().add(detail);
+            }
         }
+        return orders.save(order);
     }
 
-    // 商家获得门店的订单
-    public List<Order> getOrdersForShop(Long shopId) {
-        Shop shop = shopDao.getReferenceById(shopId);
-        return new ArrayList<>(shop.getOrders());
+    @Transactional(readOnly = true)
+    public List<OrderInfo> getOrdersForShop(Long shopId) {
+        active(shops.findById(positive(shopId)), "门店");
+        List<Order> rows = orders.findDistinctByShopIdAndIsDeletedOrderByIdAsc(shopId, 0);
+        var grouped = lines.group(rows);
+        return rows.stream().map(row -> new OrderInfo(row, grouped.get(row.getId())))
+                .collect(Collectors.toList());
     }
 
-
-    public boolean confirmOrder(Long orderId) {
-        OrderDao orderDao = getDAO();
-        Order order = orderDao.getReferenceById(orderId);
-        order.setState(1);
-        orderDao.save(order);
-        return true;
+    public boolean deleteOrder(Long id) {
+        return changed(id, orders.deleteUnpaid(positive(id)));
     }
 
-    public boolean cancelOrder(Long orderId) {
-        OrderDao orderDao = getDAO();
-        Order order = orderDao.getReferenceById(orderId);
-        order.setState(2);
-        orderDao.save(order);
-        return true;
+    public boolean payorder(Long id) {
+        return changed(id, orders.transition(positive(id), UNPAID, PAID));
     }
 
-    public boolean payorder(Long orderId) {
-        OrderDao orderDao = getDAO();
-        Order order = orderDao.getReferenceById(orderId);
-        order.setState(3);
-        orderDao.save(order);
-        return true;
+    public boolean confirmOrder(Long id) {
+        return changed(id, orders.transition(positive(id), PAID, CONFIRMED));
     }
 
+    public boolean cancelOrder(Long id) {
+        return changed(id, orders.transition(positive(id), PAID, CANCELLED));
+    }
+
+    private boolean changed(Long id, int count) {
+        if (count == 1) return true;
+        active(orders.findById(id), "订单");
+        throw new OrderProblem(CONFLICT, "当前订单状态不允许此操作");
+    }
 }

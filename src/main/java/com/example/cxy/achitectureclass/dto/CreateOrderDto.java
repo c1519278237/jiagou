@@ -1,23 +1,21 @@
 package com.example.cxy.achitectureclass.dto;
 
-import io.swagger.annotations.ApiModelProperty;
-import lombok.Getter;
-import lombok.Setter;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
+import lombok.Data;
+import java.util.List;
 
-/**
- * @project: myachitecture
- * @description:
- * @author: cxy
- * @Date: 2024/1/13 19:35
- * @copyright www.cxy.com
- */
-@Getter
-@Setter
+@Data
 public class CreateOrderDto {
-
-    @ApiModelProperty("顾客ID")
     private Long customerId;
-
-    @ApiModelProperty("店铺ID")
     private Long shopId;
+    // Omission keeps the original two-field request valid. Explicit null is invalid.
+    @JsonSetter(nulls = Nulls.FAIL)
+    private List<Entry> items;
+
+    @Data
+    public static class Entry {
+        private Long shopItemId;
+        private Integer quantity;
+    }
 }
